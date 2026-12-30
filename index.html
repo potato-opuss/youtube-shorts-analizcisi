@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Shorts Analizcisi — AI Video &amp; Tutma Tahmini</title>
+  <meta name="description" content="Videonu yükle, kendi AI API anahtarınla detaylı YouTube Shorts analizi, 10 üzerinden puan, izlenme ve tutma tahmini al." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Top Bar with Expressive Code-Drawn Human Face in Top-Left -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="face-widget" id="faceWidget" title="Video puanına göre mimikleri değişir!">
+        <div class="face-frame" id="faceFrame">
+          <div id="faceContainer" aria-label="Tepki veren karakter yüzü"></div>
+          <span class="face-score-pill" id="faceScorePill">--</span>
+        </div>
+        <div class="face-meta">
+          <div class="face-mood-row">
+            <span class="face-mood-badge" id="faceMoodBadge">Hazır</span>
+            <span class="face-mini-label">Canlı Tepki</span>
+          </div>
+          <p class="face-bubble" id="faceBubble">Videonu yükle, bakalım Shorts algoritması sevecek mi...</p>
+          <div class="face-test-bar" aria-label="Mimik test kaydırıcısı">
+            <span class="face-test-label">Mimik test:</span>
+            <input type="range" id="faceTestSlider" min="0" max="100" value="65" aria-label="Puan simülasyonu (0-100)" />
+            <span id="faceTestVal">65</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M16.5 3.5c-1-1.2-2.8-1.5-4.1-.7L6.7 6.2c-1.8 1.1-2.5 3.4-1.5 5.3.5.9 1.3 1.5 2.2 1.8l-.7.4c-1.8 1.1-2.5 3.4-1.5 5.3 1.1 1.9 3.5 2.6 5.4 1.5l5.7-3.4c1.8-1.1 2.5-3.4 1.5-5.3-.5-.9-1.3-1.5-2.2-1.8l.7-.4c1.5-.9 2.2-2.7 1.7-4.4-.2-.6-.5-1.2-.9-1.7z" fill="#ff2e4c"/>
+            <path d="M10.2 9.4l4.8 2.8-4.8 2.8V9.4z" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <h1>YouTube Shorts Analizcisi</h1>
+          <p class="brand-sub">Detaylı AI puanlama • Tutma eğrisi • İzlenme tahmini</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btnDemoMenu" type="button">
+        <span>🎭</span> Örnek Analiz
+      </button>
+      <button class="btn btn-secondary" id="btnHistory" type="button">
+        <span>🕘</span> Geçmiş <span class="count-chip" id="historyCount">0</span>
+      </button>
+      <button class="btn btn-api" id="btnOpenSettings" type="button">
+        <span class="status-dot" id="apiStatusDot"></span>
+        API Ayarları
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Upload & Video Inspector -->
+    <section class="panel upload-panel">
+      <div class="panel-header">
+        <h2>Video Yükle</h2>
+        <span class="pill" id="apiProviderBadge">Gemini Bağlanmadı</span>
+      </div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Video yüklemek için tıkla veya sürükle">
+        <input type="file" id="videoInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden />
+        <div class="dropzone-empty" id="dropzoneEmpty">
+          <div class="drop-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 16V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="drop-title">Shorts videonu buraya bırak veya seç</p>
+          <p class="drop-sub">MP4, WebM, MOV • Doğrudan tarayıcıda işlenir</p>
+        </div>
+        <div class="video-preview-wrap hidden" id="videoPreviewWrap">
+          <video id="videoPreview" controls playsinline></video>
+          <button class="btn-change-video" id="btnChangeVideo" type="button">Değiştir</button>
+        </div>
+      </div>
+
+      <!-- Technical Telemetry extracted locally -->
+      <div class="telemetry-grid hidden" id="telemetryGrid">
+        <div class="tele-card">
+          <span class="tele-label">Süre</span>
+          <strong id="teleDuration">—</strong>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">Çözünürlük</span>
+          <strong id="teleResolution">—</strong>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">Oran</span>
+          <strong id="teleAspect">—</strong>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">Boyut</span>
+          <strong id="teleSize">—</strong>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">Tahmini Kesme</span>
+          <strong id="teleCuts">—</strong>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">Tempo Enerjisi</span>
+          <strong id="teleEnergy">—</strong>
+        </div>
+      </div>
+
+      <!-- Extra Context Inputs for even more accurate predictions -->
+      <div class="context-form">
+        <div class="field">
+          <label for="inputNiche">Kategori / Niş <span class="opt">(Tahmin doğruluğunu artırır)</span></label>
+          <select id="inputNiche">
+            <option value="Genel / Eğlence">Genel / Eğlence</option>
+            <option value="Oyun / Gaming">Oyun / Gaming</option>
+            <option value="Eğitim / Bilgi / İpucu">Eğitim / Bilgi / İpucu</option>
+            <option value="Teknoloji / Yapay Zeka">Teknoloji / Yapay Zeka</option>
+            <option value="Vlog / Yaşam Tarzı">Vlog / Yaşam Tarzı</option>
+            <option value="Finans / İş / Para">Finans / İş / Para</option>
+            <option value="Spor / Fitness">Spor / Fitness</option>
+            <option value="Yemek / Tarif">Yemek / Tarif</option>
+            <option value="Motivasyon / Gelişim">Motivasyon / Gelişim</option>
+            <option value="Komedi / Skeç">Komedi / Skeç</option>
+            <option value="Haber / Gündem">Haber / Gündem</option>
+            <option value="Müzik / Edit">Müzik / Edit</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="inputChannelSize">Kanal Abone Sayısı</label>
+            <select id="inputChannelSize">
+              <option value="0 - 500 (Yeni kanal)">0 – 500 (Yeni)</option>
+              <option value="500 - 5.000 (Küçük kanal)">500 – 5K</option>
+              <option value="5.000 - 50.000 (Büyüyen)">5K – 50K</option>
+              <option value="50.000 - 250.000 (Orta-Büyük)">50K – 250K</option>
+              <option value="250.000+ (Büyük kanal)">250K+</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inputLang">Video Dili</label>
+            <select id="inputLang">
+              <option value="Türkçe">Türkçe</option>
+              <option value="İngilizce">İngilizce</option>
+              <option value="Sözsüz / Global">Sözsüz / Global</option>
+              <option value="Diğer">Diğer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputTitle">Planlanan Başlık / Açıklama <span class="opt">(İsteğe bağlı)</span></label>
+          <input type="text" id="inputTitle" placeholder="Örn: Kimsenin bilmediği 3 telefon hilesi! #shorts" maxlength="120" />
+        </div>
+
+        <div class="field">
+          <label for="inputNotes">AI'ya Ek Not <span class="opt">(İsteğe bağlı)</span></label>
+          <textarea id="inputNotes" rows="2" placeholder="Örn: Hedef kitlem 18-24 yaş, seslendirmeyi kendim yaptım..."></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-analyze" id="btnAnalyze" type="button" disabled>
+        <span class="btn-analyze-text">Detaylı AI Analizini Başlat</span>
+      </button>
+
+      <div class="progress-box hidden" id="progressBox">
+        <div class="progress-head">
+          <span id="progressStep">Video kareleri hazırlanıyor...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Extracted keyframes strip -->
+      <div class="frames-strip-wrap hidden" id="framesStripWrap">
+        <div class="frames-head">
+          <span>Analiz için seçilen kareler</span>
+          <span id="framesCount">0 kare</span>
+        </div>
+        <div class="frames-strip" id="framesStrip"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Detailed Analysis Report -->
+    <section class="panel report-panel" id="reportPanel">
+      <!-- Empty State -->
+      <div class="report-empty" id="reportEmpty">
+        <div class="empty-illustration" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none">
+            <rect x="24" y="14" width="72" height="92" rx="14" fill="#171b26" stroke="#2c3348" stroke-width="2"/>
+            <path d="M36 78l14-14 12 10 18-24 6 6" stroke="#ff2e4c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="80" cy="50" r="4" fill="#ff2e4c"/>
+            <rect x="36" y="28" width="32" height="6" rx="3" fill="#2c3348"/>
+            <rect x="36" y="39" width="48" height="4" rx="2" fill="#23293a"/>
+            <rect x="36" y="90" width="22" height="6" rx="3" fill="#2c3348"/>
+            <rect x="64" y="90" width="20" height="6" rx="3" fill="#22c55e" opacity="0.5"/>
+          </svg>
+        </div>
+        <h2>Detaylı Shorts Raporu Burada Görünecek</h2>
+        <p>Videonu yükleyip kendi API anahtarını girdiğinde yapay zeka şunları acımasızca dürüstçe hesaplar:</p>
+        <ul class="feature-list">
+          <li><strong>10 üzerinden &amp; 100 üzerinden puanlama</strong> (kanca, tempo, görsel, ses, döngü)</li>
+          <li><strong>Tutma (Retention) eğrisi</strong> — ilk 3 saniyede kaç kişi kaydırır?</li>
+          <li><strong>İzlenme tahmini</strong> — düşük, gerçekçi ve viral senaryo aralıkları</li>
+          <li><strong>Saniye saniye düzeltme önerileri</strong> ve yüksek tıklanma getirecek başlıklar</li>
+        </ul>
+        <div class="demo-quick-row">
+          <span class="demo-quick-label">Hemen dene (API gerektirmez):</span>
+          <div class="demo-chips">
+            <button class="chip chip-bad" data-demo="bad">😡 Kötü (24/100)</button>
+            <button class="chip chip-mid" data-demo="mid">😐 Orta (58/100)</button>
+            <button class="chip chip-good" data-demo="good">😊 İyi (79/100)</button>
+            <button class="chip chip-viral" data-demo="viral">🤩 Viral (94/100)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loaded Report -->
+      <div class="report-content hidden" id="reportContent">
+        <div class="report-top-bar">
+          <div class="report-badge-group">
+            <span class="pill pill-accent" id="reportVerdictTag">ANALİZ</span>
+            <span class="pill hidden" id="reportDemoTag">ÖRNEK RAPOR</span>
+            <span class="report-meta" id="reportTimestamp"></span>
+          </div>
+          <div class="report-export-actions">
+            <button class="btn btn-sm btn-ghost" id="btnCopyReport" type="button">Kopyala</button>
+            <button class="btn btn-sm btn-ghost" id="btnExportJson" type="button">JSON</button>
+          </div>
+        </div>
+
+        <!-- Hero Score & View Prediction -->
+        <div class="hero-metrics">
+          <div class="score-ring-card">
+            <div class="score-ring-wrap">
+              <svg viewBox="0 0 120 120" class="score-ring">
+                <circle cx="60" cy="60" r="50" class="ring-bg" />
+                <circle cx="60" cy="60" r="50" class="ring-fg" id="scoreRingFg" />
+              </svg>
+              <div class="score-ring-center">
+                <span class="score-ten" id="scoreOutOfTen">0.0</span>
+                <span class="score-ten-label">/ 10</span>
+              </div>
+            </div>
+            <div class="score-detail-col">
+              <div class="score-hundred-line">
+                <span id="scoreOutOfHundred">0</span><small>/100</small>
+              </div>
+              <h3 id="reportHeadline">—</h3>
+              <p id="reportSummary">—</p>
+            </div>
+          </div>
+
+          <div class="predictions-grid">
+            <div class="pred-card pred-views">
+              <span class="pred-label">Gerçekçi İzlenme Tahmini</span>
+              <strong class="pred-value" id="predExpectedViews">—</strong>
+              <div class="pred-range-row">
+                <span>Düşük: <b id="predLowViews">—</b></span>
+                <span>Viral: <b id="predViralViews">—</b></span>
+              </div>
+            </div>
+            <div class="pred-card">
+              <span class="pred-label">Tahmini Tutma (AVD)</span>
+              <strong class="pred-value" id="predAvd">—</strong>
+              <span class="pred-sub" id="predCompletion">Tamamlama: —</span>
+            </div>
+            <div class="pred-card">
+              <span class="pred-label">0–3 sn Kanca Tutma</span>
+              <strong class="pred-value" id="predHookRet">—</strong>
+              <span class="pred-sub" id="predSwipeAway">Kaydırıp geçme: —</span>
+            </div>
+            <div class="pred-card">
+              <span class="pred-label">Viral İhtimali</span>
+              <strong class="pred-value" id="predViralProb">—</strong>
+              <span class="pred-sub" id="predLoop">Döngü (Loop) gücü: —</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prediction Reasoning -->
+        <div class="insight-banner" id="predictionReasoningBox">
+          <span class="insight-icon">📊</span>
+          <p id="predictionReasoning">—</p>
+        </div>
+
+        <!-- Sub-scores Breakdown -->
+        <div class="section-block">
+          <h3 class="section-title">Kategori Puanları (10 Üzerinden)</h3>
+          <div class="subscores-grid" id="subscoresGrid"></div>
+        </div>
+
+        <!-- Retention Curve Chart -->
+        <div class="section-block">
+          <div class="section-head-row">
+            <h3 class="section-title">Tahmini İzleyici Tutma Eğrisi (Retention)</h3>
+            <div class="chart-legend">
+              <span class="legend-dot legend-video"></span> Bu Video
+              <span class="legend-dot legend-viral"></span> Viral Benchmark
+            </div>
+          </div>
+          <div class="chart-box" id="retentionChartBox"></div>
+        </div>
+
+        <!-- Strengths & Weaknesses -->
+        <div class="two-col-block">
+          <div class="sw-card sw-good">
+            <h4>✅ Güçlü Yönler</h4>
+            <ul id="strengthsList"></ul>
+          </div>
+          <div class="sw-card sw-bad">
+            <h4>⚠️ Kritik Zayıflıklar</h4>
+            <ul id="weaknessesList"></ul>
+          </div>
+        </div>
+
+        <!-- Timestamped Actionable Fixes -->
+        <div class="section-block">
+          <h3 class="section-title">Saniye Saniye Geliştirme Önerileri</h3>
+          <div class="fixes-list" id="fixesList"></div>
+        </div>
+
+        <!-- Title, Description & Hashtags -->
+        <div class="section-block">
+          <h3 class="section-title">Önerilen Başlık &amp; Hashtag Paketleri</h3>
+          <div class="titles-list" id="titlesList"></div>
+          <div class="hashtags-wrap" id="hashtagsWrap"></div>
+        </div>
+
+        <!-- Deep Technical Notes -->
+        <div class="section-block">
+          <h3 class="section-title">Algoritma &amp; Psikoloji Değerlendirmesi</h3>
+          <div class="deep-notes-grid" id="deepNotesGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsTitle">API Ayarları</h2>
+        <button class="modal-close" id="btnCloseSettings" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">
+          API anahtarın <strong>yalnızca tarayıcında (localStorage)</strong> saklanır ve doğrudan seçtiğin yapay zeka servisine gönderilir. Başka hiçbir sunucuya iletilmez.
+        </p>
+
+        <div class="field">
+          <label for="cfgProvider">Sağlayıcı</label>
+          <select id="cfgProvider">
+            <option value="gemini">Google Gemini (Önerilen — Doğrudan Video &amp; Ses Analizi)</option>
+            <option value="openai">OpenAI / OpenRouter / Uyumlu API (Kare Tabanlı Görsel Analiz)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfgApiKey">API Anahtarı</label>
+          <div class="input-with-btn">
+            <input type="password" id="cfgApiKey" placeholder="API anahtarını buraya yapıştır..." autocomplete="off" />
+            <button type="button" class="btn btn-sm btn-ghost" id="btnToggleKey">Göster</button>
+          </div>
+          <small class="field-hint" id="cfgKeyHint">Ücretsiz Gemini anahtarı: Google AI Studio (aistudio.google.com)</small>
+        </div>
+
+        <div class="field">
+          <label for="cfgModel">Model</label>
+          <input type="text" id="cfgModel" list="modelSuggestions" value="gemini-2.5-flash" />
+          <datalist id="modelSuggestions"></datalist>
+        </div>
+
+        <div class="field hidden" id="cfgBaseUrlWrap">
+          <label for="cfgBaseUrl">Özel Base URL</label>
+          <input type="url" id="cfgBaseUrl" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1" />
+        </div>
+
+        <div class="field" id="cfgGeminiModeWrap">
+          <label for="cfgGeminiMode">Gemini Video Gönderim Modu</label>
+          <select id="cfgGeminiMode">
+            <option value="auto">Otomatik (20 MB altı doğrudan video, üstü akıllı kareler)</option>
+            <option value="video">Her zaman doğrudan video dosyası (Files API ile ses dahil)</option>
+            <option value="frames">Sadece seçilen kareler (Çok hızlı, düşük kota)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfgStrictness">Eleştiri Sertliği</label>
+          <select id="cfgStrictness">
+            <option value="realistic">Gerçekçi &amp; Acımasızca Dürüst (Önerilen)</option>
+            <option value="strict">Ultra Sert — Algoritma Gibi Yargıla</option>
+            <option value="balanced">Yapıcı ve Dengeli</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnClearKey" type="button">Anahtarı Sil</button>
+        <button class="btn btn-primary" id="btnSaveSettings" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Drawer Modal -->
+  <div class="modal-backdrop hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="historyTitle">Geçmiş Analizler</h2>
+        <button class="modal-close" id="btnCloseHistory" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="historyList" class="history-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnClearHistory" type="button">Tümünü Temizle</button>
+        <button class="btn btn-secondary" id="btnCloseHistory2" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo Quick Picker Modal -->
+  <div class="modal-backdrop hidden" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="demoTitle">Örnek Analiz Seç</h2>
+        <button class="modal-close" id="btnCloseDemo" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body demo-modal-grid">
+        <button class="demo-option bad" data-demo="bad">
+          <strong>24 / 100 • 2.4 / 10</strong>
+          <span>Buruşmuş yüz, kötü kanca, düşük izlenme tahmini</span>
+        </button>
+        <button class="demo-option mid" data-demo="mid">
+          <strong>58 / 100 • 5.8 / 10</strong>
+          <span>Nötr / düşünceli yüz, ortalama tutma eğrisi</span>
+        </button>
+        <button class="demo-option good" data-demo="good">
+          <strong>79 / 100 • 7.9 / 10</strong>
+          <span>Keyifli gülümseme, güçlü tempo ve tutma</span>
+        </button>
+        <button class="demo-option viral" data-demo="viral">
+          <strong>94 / 100 • 9.4 / 10</strong>
+          <span>Işıl ışıl mutlu yüz, parıltılar, viral potansiyel</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
